@@ -372,7 +372,8 @@ function CyTiltView({ cySky }) {
   const cyApart = cyNorm(cySky.cyMoonPlace - cySky.cySunPlace); // how far the moon is past the sun
 
   return (
-    <div className="fixed bottom-4 right-4 z-10 w-80 bg-slate-800/95 border border-slate-600 rounded-xl px-3 py-2 shadow-lg">
+    // Phone: sits under the maps. Wide screen: fixed at the bottom right.
+    <div className="w-full max-w-sm mt-3 lg:mt-0 lg:fixed lg:bottom-4 lg:right-4 lg:z-10 lg:w-80 bg-slate-800/95 border border-slate-600 rounded-xl px-3 py-2 shadow-lg">
       {/* Places, one line under the other */}
       <div className="text-sm leading-6">
         <p><span className="text-yellow-300 font-semibold">Sun:</span> {Math.round(cySky.cySunPlace)}°</p>
@@ -447,33 +448,36 @@ export default function CySunMoonSky() {
   const cySky = cySkyAt(cyTime);
 
   return (
-    <div className="min-h-screen bg-slate-900 text-white px-4 py-3 flex flex-col items-center">
+    // pb-24 on a phone: room so the button bar at the bottom does not cover anything
+    <div className="min-h-screen bg-slate-900 text-white px-3 lg:px-4 pt-3 pb-24 lg:pb-3 flex flex-col items-center">
       {/* Date and time */}
       <p className="text-lg font-semibold mb-2">{cyDateText(cyTime)}</p>
 
-      {/* Three maps: North Pole (left), Toronto (middle), Equator (right).
-          The big map is sized to the screen height, so no scrolling. */}
-      <div className="w-full max-w-6xl flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 pb-20 lg:pb-0">
-        <div className="w-full max-w-xs lg:w-56 order-2 lg:order-1">
+      {/* Three maps.
+          Wide screen: North Pole (left), Toronto (middle), Equator (right), sized so no scrolling.
+          Phone: Toronto on top, then North Pole and Equator side by side under it. */}
+      <div className="w-full max-w-6xl grid grid-cols-2 gap-2 lg:flex lg:flex-row lg:items-start lg:justify-center lg:gap-4">
+        <div className="order-2 lg:order-1 lg:w-56">
           <p className="text-center text-sm font-semibold text-slate-200">North Pole</p>
           <CySkyMap cyLatitude={90} cyPlaceName="North Pole" cySky={cySky} cyShowDirections={false} />
         </div>
-        <div className="w-full order-1 lg:order-2" style={{ maxWidth: 'min(32rem, calc(100vh - 120px))' }}>
+        <div className="col-span-2 justify-self-center w-full order-1 lg:order-2" style={{ maxWidth: 'min(32rem, calc(100vh - 120px))' }}>
           <p className="text-center text-sm font-semibold text-slate-200">Toronto</p>
           <CySkyMap cyLatitude={cyTorontoLat} cyPlaceName="Toronto" cySky={cySky} />
         </div>
-        <div className="w-full max-w-xs lg:w-56 order-3">
+        <div className="order-3 lg:w-56">
           <p className="text-center text-sm font-semibold text-slate-200">Equator</p>
           <CySkyMap cyLatitude={0} cyPlaceName="Equator" cySky={cySky} />
         </div>
       </div>
 
-      {/* Buttons: fixed at the bottom left, so they never move when the words change */}
-      {/* Small tilt picture, fixed at the bottom right */}
+      {/* Small tilt picture with the places: under the maps on a phone, bottom right on a wide screen */}
       <CyTiltView cySky={cySky} />
 
-      {/* left-16 leaves room for the small Next.js "N" badge that shows on this computer */}
-      <div className="fixed bottom-4 left-16 z-10 flex items-center gap-2 bg-slate-800/95 border border-slate-600 rounded-xl p-2 shadow-lg">
+      {/* Buttons: fixed, so they never move when the words change.
+          Phone: one bar across the bottom. Wide screen: bottom left
+          (left-16 leaves room for the small Next.js "N" badge that shows on this computer). */}
+      <div className="fixed bottom-2 inset-x-2 lg:inset-x-auto lg:bottom-4 lg:left-16 z-10 flex items-center justify-center gap-2 bg-slate-800/95 border border-slate-600 rounded-xl p-2 shadow-lg">
         {/* Left arrow = forward, right arrow = back */}
         <button
           onClick={() => cyMove(1)}
