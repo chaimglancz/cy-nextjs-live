@@ -449,6 +449,53 @@ function CyTiltView({ cySky }) {
   );
 }
 
+// ---- Small drawing: the sun in the middle ----
+// Seen from above. The Earth goes around the sun, the moon goes around the Earth.
+// 0 is on the right, 90 at the top. Not to size: the moon's circle is drawn much bigger.
+function CySunCenterView({ cySky }) {
+  const cySize2 = 200;
+  const cyMid = cySize2 / 2;
+  const cyEarthR = 68;
+  const cyMoonR = 20;
+  const cyRound = (v) => Math.round(v * 100) / 100;
+  const cySpot = (cyCx, cyCy, cyR, cyPlace) => ({
+    x: cyRound(cyCx + cyR * Math.cos(cyRad(cyPlace))),
+    y: cyRound(cyCy - cyR * Math.sin(cyRad(cyPlace))),
+  });
+
+  // The Earth is on the other side of the sun from where we see the sun
+  const cyEarth = cySpot(cyMid, cyMid, cyEarthR, cySky.cySunPlace + 180);
+  const cyMoon = cySpot(cyEarth.x, cyEarth.y, cyMoonR, cySky.cyMoonPlace);
+
+  return (
+    <div className="w-full max-w-sm mt-3 lg:mt-0 lg:fixed lg:left-4 lg:bottom-24 lg:z-10 lg:w-56 bg-slate-800/95 border border-slate-600 rounded-xl p-2 shadow-lg">
+      <svg viewBox={`0 0 ${cySize2} ${cySize2}`} className="w-full">
+        {/* Earth's circle around the sun, with 0, 90, 180, 270 */}
+        <circle cx={cyMid} cy={cyMid} r={cyEarthR} fill="none" stroke={cyCircleColor} strokeOpacity="0.6" strokeDasharray="3 5" />
+        {cyMarks.map((m) => {
+          const p = cySpot(cyMid, cyMid, cyEarthR + 14, m);
+          return (
+            <text key={`sc${m}`} x={p.x} y={p.y} fill={cyCircleColor} fontSize="9" textAnchor="middle" dominantBaseline="middle">{m}</text>
+          );
+        })}
+
+        {/* Sun in the middle */}
+        <circle cx={cyMid} cy={cyMid} r="12" fill={cySunColor} stroke="#f59e0b" strokeWidth="2" />
+
+        {/* Line from the Earth to the sun */}
+        <line x1={cyEarth.x} y1={cyEarth.y} x2={cyMid} y2={cyMid} stroke={cySunColor} strokeOpacity="0.3" />
+
+        {/* Moon's circle around the Earth */}
+        <circle cx={cyEarth.x} cy={cyEarth.y} r={cyMoonR} fill="none" stroke={cyMoonColor} strokeOpacity="0.5" strokeDasharray="2 3" />
+
+        {/* Earth and moon */}
+        <circle cx={cyEarth.x} cy={cyEarth.y} r="6" fill="#22c55e" />
+        <circle cx={cyMoon.x} cy={cyMoon.y} r="4" fill={cyMoonColor} stroke="#94a3b8" />
+      </svg>
+    </div>
+  );
+}
+
 // Now, rounded down to the whole hour
 function cyNowHour() {
   return Math.floor(Date.now() / cyHourMs) * cyHourMs;
@@ -491,7 +538,12 @@ export default function CySunMoonSky() {
           Wide screen: North Pole (left), Toronto (middle), Equator (right), sized so no scrolling.
           Phone: Toronto on top, then North Pole and Equator side by side under it. */}
       <div className="w-full max-w-6xl grid grid-cols-2 gap-2 lg:flex lg:flex-row lg:items-start lg:justify-center lg:gap-4">
-        <div className="order-2 lg:order-1 lg:w-56">
+        {/* Sun in the middle. Phone: right under Toronto, above the two small maps.
+            Wide screen: it is fixed at the left side, so this wrapper disappears (lg:contents). */}
+        <div className="col-span-2 flex justify-center order-2 lg:contents">
+          <CySunCenterView cySky={cySky} />
+        </div>
+        <div className="order-3 lg:order-1 lg:w-56">
           <p className="text-center text-sm font-semibold text-slate-200">North Pole</p>
           <CySkyMap cyLatitude={90} cyPlaceName="North Pole" cySky={cySky} cyShowDirections={false} />
         </div>
@@ -499,7 +551,7 @@ export default function CySunMoonSky() {
           <p className="text-center text-sm font-semibold text-slate-200">Toronto</p>
           <CySkyMap cyLatitude={cyTorontoLat} cyPlaceName="Toronto" cySky={cySky} />
         </div>
-        <div className="order-3 lg:w-56">
+        <div className="order-4 lg:order-3 lg:w-56">
           <p className="text-center text-sm font-semibold text-slate-200">Equator</p>
           <CySkyMap cyLatitude={0} cyPlaceName="Equator" cySky={cySky} />
         </div>
