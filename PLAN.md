@@ -1,7 +1,7 @@
 # Plan: Stars and Moon pages
 
 Goal: build pages about stars and the moon on this site, to show a friend.
-Next step: the developer will say what to add to the sky page.
+Next step: the developer will say what to change next.
 
 ## The site
 - Folder: dev2 / cy-nextjs-live (this folder). This is the real one.
@@ -13,80 +13,89 @@ Next step: the developer will say what to add to the sky page.
 ## How we work (for a new chat)
 - Run the site on this computer: the learning folder has `.claude/launch.json`, name `cy-nextjs-live`
   (runs `npm run dev` here, at localhost:3000). Page: localhost:3000/cy-sun-moon-sky
-- Test every change in the browser: wide screen (1280x720, must fit with no scrolling)
-  and phone size (375 wide). Check the console has no errors.
-- Reload trick: add `?r=<number>` to the address, so the page really loads fresh.
+  If another chat already runs it, just open localhost:3000 in the browser pane.
+- Test every change in the browser: wide screen (1280x720) and phone size (375 wide).
+  Also check the developer's own screen size (about 1098x686). Check the console has no errors.
+- Reload trick (only for testing): add `?r=<number>` to the address, so the page really loads fresh.
+  Visitors never need it.
 - The small "N" badge at the bottom left only shows on this computer, not online.
-- Push only when the developer says yes. Send only the files the developer names
-  (so far only `pages/cy-sun-moon-sky.js`). PLAN.md and family-tree-editable.js are NOT sent.
-- After a push, check the Vercel deployments page says Ready, then open the live page.
+- Push only when the developer says yes. Show the file list first and wait.
+- After a push, open the live page and check it shows the new version.
 
 ## Last push
-- 30-Nov-2026: "Added the sun in the middle drawing." (commit ab3d943). Pushed to GitHub.
-  The Vercel build was not checked yet. Check it first.
+- 30-Nov-2026: "Added planets, stars and city picker." (commit 00dcb7e). All 4 files:
+  cy-sun-moon-sky.js, data/cy-stars.js, PLAN.md, family-tree-editable.js (the developer said push all).
+  Right after the push the live page still showed the old version (Vercel still building). Check it first.
 
-## The sky page: `pages/cy-sun-moon-sky.js` (ONLINE)
-Live: cy-nextjs-live.vercel.app/cy-sun-moon-sky. The real sun and moon, seen from very high, north up.
+## Files
+- `pages/cy-sun-moon-sky.js` - the sky page.
+- `data/cy-stars.js` - 940 stars (from stardata.csv, brighter than 4.5, plus every star in a line),
+  all constellation lines (cyStarLines), and the hand-picked main lines (cyMainLines).
+  Made with small scripts from the stars folder. To remake it, the scripts read stardata.csv and constellationship.fab.
 
-Real data
-- Starts at the real date and hour in Toronto. `cySkyAt` has the formulas (good to about 1).
-- Sun moves about 1 a day on the circle, moon about 13, so the moon catches up to the sun.
-- Moon also has: its middle place, where it is on its small circle, how far off the flat circle
-  (+/- 5), and ראש (head, slides back about 19 a year).
-- The developer's own moon formula (stars / Moon.ipynb, solar-system.html) has 4 more fixes.
-  Maybe use it later. The sun formula is the same as the developer's.
+## The sky page (ONLINE)
+Real sun, moon, planets and stars. Starts at the real date and hour (Eastern time).
 
-Three maps (same clock)
-- North Pole (small, left, no N/E/S/W), Toronto (big, middle), Equator (small, right).
-- Green = the ground. Faded = under the ground. All circles dotted.
-- Blue circle (0-360) = the sun and moon path. Turns around the North Pole (star) once a day.
-  On it: small yellow (sun) and white (moon) dots.
-- The big sun and moon ride on their own bigger copies of the blue circle
-  (moon's circle a little outside, sun's circle outside that).
-- Moon's small circle (epicycle) on the moon's circle: a dot for the middle place, the small circle
-  (real size, from the 6.289 in the formula), and the moon riding on it, with a thin line.
-- Tried the moon's circle tilted 5 on the big maps: too messy, taken off.
+City: dropdown under the buttons, Toronto (43.65 N, 79.38 W) or New York (40.71 N, 74.01 W).
+Every view follows the city (cySky.cyLat, cySky.cyCityName).
 
-Box at the bottom right (on a phone: under the maps)
-- Lines, one under the other: Sun place, Moon place, Moon tilt (+/- whole degrees), Moon past the sun.
-- Under them, a small picture just for the 5 tilt: seen from low on the south side (12 up),
-  turns with the Toronto map (every place points the same way as there), W left, E right,
-  0/90/180/270 marked, flat blue circle and the moon's white circle 5.145 apart,
-  ראש and זנב (pink) where they cross, the sun on the flat one and the moon on its own.
+Wide screen layout: built at 1280x720, then shrunk or grown to fit any window (no overlap, no scrolling).
+- Very top (middle): "Press the arrows ← → to move the time, and see how everything moves."
+- Top left: day view (big).
+- Top middle: the city map, then the small Equator map with the numbers under it.
+- Top right: date, buttons, city dropdown.
+- Bottom left: Earth box. Bottom right: Planets box.
+Phone: note, city map, Equator map + numbers, day view, Planets box, Earth box, then a bar of buttons at the bottom.
 
-Sun-in-the-middle drawing (left side above the buttons; on a phone right under Toronto)
-- Seen from above. Earth at sun place + 180 going around the sun, moon going around the Earth.
-- 0 right, 90 top. Not to size (the moon's circle is drawn much bigger).
+City map (seen from very high, north up)
+- Green = the ground. On it: the sky's equator (purple) and dotted lines 23.5 north and south.
+- Yellow and white dots on it: where the sun and moon are.
+- One outer circle (solid yellow) = the sun's path, 0/90/180/270 on it. The big sun rides on it.
+- The moon: its own white dotted circle, 5 off the sun's path, with its small circle (epicycle),
+  ראש and זנב as pink dots (no words).
 
-Buttons and top
-- Buttons fixed at the bottom left (on a phone: one bar across the bottom):
-  left arrow = forward, right arrow = back, 1 hour / 1 day / 30 days, Now.
-- Keyboard arrows work the same way.
-- Top shows only the date and time. No title.
+Day view (all around the city, N on the left, S in the middle, N on the right)
+- Sun comes up on the left, highest in the middle, goes down on the right. Gray = under the ground.
+- Equator (purple) and the sun's path (yellow, cut in 12 pieces = the 12 constellations).
+- Stars: only bright ones and the ones the lines need. Names for 16 bright stars.
+- Constellation lines: only the main lines, picked by hand (northern ones + the 12 zodiac).
+  A line that crosses the N edge goes out one side and comes back on the other.
+- Winter Hexagon (pink dotted) and Summer Triangle (yellow dotted).
+- Moon (small, with the word "Moon") and the 5 planets with names. Names move so they never cover a dot.
 
-Phone order: Toronto, sun-in-the-middle, North Pole + Equator side by side, the box, buttons bar.
+Numbers (under the Equator map): Sun place, Moon place, Moon tilt, ראש place, Moon past the sun.
+Small Equator map: one outer circle, sun and moon on it, no numbers.
 
-Earlier test version used made-up places: sun 270 (winter), full moon 90.
+Planets box: two drawings side by side, exactly the same size and scale, to compare them.
+No color key (the day view already names the planets).
+- "Sun in the middle": planets around the sun at real distances. Sun is small so Mercury shows.
+  Circles = average distance, so Saturn and Jupiter sit a little off their circle (the oval). The developer is OK with that.
+- "Earth in the middle" (the developer's way): the sun ALSO stays still in the middle, the Earth moves around it.
+  Mercury and Venus circle the sun. Mars, Jupiter, Saturn: big circle around the Earth (moves with the Earth),
+  plus a small circle the size of the Earth-sun circle. Every planet lands on the same spot as in the left drawing.
+  The developer wanted it this way (30-Nov). The name still says "Earth in the middle".
+
+Earth box (two pictures)
+- The big Earth going around the sun (not to size): stick (North Pole, always leans to 90), equator,
+  Toronto/New York red dot, dots under the sun and moon, the moon's circle.
+- The Earth seen from the sun: sun dot in the middle, equator and 23.5 lines, stick.
+
+Planets: the developer's numbers from stars / planets.xlsx (start of 1990), same math as stars / solar-system.html.
+
+Buttons: left arrow = back, right arrow = forward (keyboard too). 1 hour / 1 day / 30 days / 1 year (exactly 365 days). Now.
 
 ## Other pages
-- `pages/cy-sun-moon.js` - first simple drawing. Deleted (in the Recycle Bin), never pushed.
-- `pages/family-tree-editable.js` - not pushed. Only reads the family list. Can't change anything.
+- `pages/family-tree-editable.js` - now on GitHub too. Only reads the family list. Can't change anything.
 - `pages/family-tree.js` - the family tree, already online.
 
 ## Things to take ideas from
 - Stars folder: learning / stars
-  - `solar-system.html` - sun and planets going around, with speed buttons. ("Sun to Saturn - Real Distance Scale")
-  - `Moon.ipynb` - old moon notebook, with the developer's full moon formula.
-  - `stardata.csv`, `stars.xlsx`, `stars2.xlsx` - star lists.
-  - `planet_circles.ipynb`, `planets.xlsx` - planets.
-  - Many pictures and zmanim notebooks (2022-2024).
+  - `solar-system.html` - the developer's real-distance planet drawing.
+  - `Moon.ipynb` - old moon notebook, with the developer's full moon formula (4 more fixes). Maybe use later.
+  - `stardata.csv` (stars), `constellationship.fab` (constellation lines), `planets.xlsx` (planet numbers).
+  - `planet_circles.ipynb` - the developer's Earth-in-the-middle drawing idea.
 
 ## Other places
 - learning folder - where this chat started. Holds the rules and `.claude/launch.json`.
-- learning / client-portal / cy-nextjs-live - old empty starter copy. Not linked to GitHub.
-  Maybe delete later.
+- learning / client-portal / cy-nextjs-live - old empty starter copy. Not linked to GitHub. Maybe delete later.
 - CascadeProjects - other Vercel projects (SMS, Yemot). Not part of this.
-
-## Clean up as we go
-- Delete what we don't need, so nothing gets mixed up.
-- Already done: the extra GitHub copy (cy-nextjs-live-github) and cy-sun-moon.js are in the Recycle Bin.

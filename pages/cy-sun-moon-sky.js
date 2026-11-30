@@ -398,22 +398,15 @@ function cyTiltText(cyOff) {
   return `${cyWhole > 0 ? '+' : ''}${cyWhole}°`;
 }
 
-// ---- Earth box: Earth in the middle drawing, the numbers, and the small Equator map ----
-function CyEarthBox({ cySky }) {
+// ---- The numbers: sun, moon, moon tilt, ראש, moon past the sun ----
+// They sit with the city map and the Equator map (under the Equator map).
+function CyNumbers({ cySky }) {
   const cyApart = cyNorm(cySky.cyMoonPlace - cySky.cySunPlace); // how far the moon is past the sun
 
   return (
-    // Phone: sits under the maps. Wide screen: fixed at the bottom right.
-    <div className="w-full max-w-sm mt-3 lg:mt-0 lg:fixed lg:bottom-4 lg:right-4 lg:z-10 lg:w-[540px] lg:max-w-none bg-slate-800/95 border border-slate-600 rounded-xl px-3 py-2 shadow-lg flex flex-wrap lg:flex-nowrap items-center justify-center gap-2">
-      {/* Earth in the middle drawing (big) */}
-      <div className="w-full lg:w-[270px] shrink-0">
-        <p className="text-center text-xs font-semibold text-slate-300">Earth in the middle</p>
-        <CyEarthCenterView cySky={cySky} />
-      </div>
-      {/* Numbers, with the small Equator map under them (wide screen) or next to them (phone) */}
-      <div className="flex lg:flex-col items-center justify-center gap-2 lg:flex-1">
+    <div className="flex justify-center">
       {/* Places, one line under the other */}
-      <div className="text-sm leading-6">
+      <div className="text-sm leading-6 lg:text-xs lg:leading-5 whitespace-nowrap">
         <p><span className="text-yellow-300 font-semibold">Sun:</span> {Math.round(cySky.cySunPlace)}°</p>
         <p><span className="text-slate-200 font-semibold">Moon:</span> {Math.round(cySky.cyMoonPlace)}°</p>
         {/* How far the moon is off the flat circle: + above, - below, whole degrees */}
@@ -421,12 +414,6 @@ function CyEarthBox({ cySky }) {
         {/* Where the ראש is on the circle */}
         <p><span className="text-fuchsia-300 font-semibold"><bdi>ראש</bdi>:</span> {Math.round(cySky.cyMoonHead)}°</p>
         <p><span className="text-sky-300 font-semibold">Moon past the sun:</span> {Math.round(cyApart)}°</p>
-      </div>
-      {/* Small Equator map, next to the numbers */}
-      <div className="w-28 shrink-0">
-        <p className="text-center text-xs font-semibold text-slate-300">Equator</p>
-        <CySkyMap cyLatitude={0} cyPlaceName="Equator" cySky={cySky} cySimple />
-      </div>
       </div>
     </div>
   );
@@ -696,7 +683,9 @@ const cyDotSize = { Mercury: 1.6, Venus: 2.2, Mars: 2, Jupiter: 4, Saturn: 3.5 }
 function CySunCenterView({ cySky }) {
   const cySize2 = 250;
   const cyMid = cySize2 / 2;
-  const cyAU = cyEdge / cySaturnFar; // the Earth-sun distance, in the picture
+  // The Earth-sun distance, in the picture. Same as in the Earth-in-the-middle drawing,
+  // so the two drawings are the same size and can be compared side by side.
+  const cyAU = cyEdge / (cySaturnFar + 1);
   const cyRound = (v) => Math.round(v * 100) / 100;
   const cySpot = (cyCx, cyCy, cyR, cyPlace) => ({
     x: cyRound(cyCx + cyR * Math.cos(cyRad(cyPlace))),
@@ -844,7 +833,13 @@ function CyEarthCenterView({ cySky }) {
     x: cyRound(cyCx + cyR * Math.cos(cyRad(cyPlace))),
     y: cyRound(cyCy - cyR * Math.sin(cyRad(cyPlace))),
   });
-  const cySun = cySpot(cyMid, cyMid, cyAU, cySky.cySunPlace);
+  // The sun stays still in the middle, like in the sun-in-the-middle drawing next to it.
+  // The Earth moves around it, and the planets' big circles move with the Earth.
+  // So every planet lands on the same spot as in the other drawing.
+  const cySun = { x: cyMid, y: cyMid };
+  const cyEarthAt = cySpot(cyMid, cyMid, cyAU, cySky.cySunPlace + 180);
+  const cyEx = cyEarthAt.x;
+  const cyEy = cyEarthAt.y;
   const cyPlanetBits = cyPlanetsAt(cySky).map((p) => {
     if (p.a < 1) {
       // Mercury and Venus: a circle around the sun
@@ -854,7 +849,7 @@ function CyEarthCenterView({ cySky }) {
     // Outer planets: middle of the small circle on the big circle, the planet toward the sun from there
     const cyBig = cyAU * p.a;
     const cySmall = cyAU;
-    const cyMiddle = cySpot(cyMid, cyMid, cyAU * p.cyHelioR, p.cyHelioPlace);
+    const cyMiddle = cySpot(cyEx, cyEy, cyAU * p.cyHelioR, p.cyHelioPlace);
     return { ...p, cyInner: false, cyBig, cySmall, cyMiddle, ...cySpot(cyMiddle.x, cyMiddle.y, cySmall, cySky.cySunPlace) };
   });
 
@@ -862,10 +857,10 @@ function CyEarthCenterView({ cySky }) {
     <svg viewBox={`0 0 ${cySize2} ${cySize2}`} className="w-full">
       {/* Big circles of Mars, Jupiter, Saturn around the Earth */}
       {cyPlanetBits.filter((p) => !p.cyInner).map((p) => (
-        <circle key={`eb${p.cyName}`} cx={cyMid} cy={cyMid} r={p.cyBig} fill="none" stroke={p.cyColor} strokeOpacity="0.3" />
+        <circle key={`eb${p.cyName}`} cx={cyEx} cy={cyEy} r={p.cyBig} fill="none" stroke={p.cyColor} strokeOpacity="0.3" />
       ))}
       {/* The sun's circle around the Earth */}
-      <circle cx={cyMid} cy={cyMid} r={cyAU} fill="none" stroke={cySunColor} strokeOpacity="0.5" strokeDasharray="2 2" />
+      <circle cx={cyEx} cy={cyEy} r={cyAU} fill="none" stroke={cySunColor} strokeOpacity="0.5" strokeDasharray="2 2" />
       {cyMarks.map((m) => {
         const p = cySpot(cyMid, cyMid, cyMid - 6, m);
         return (
@@ -879,15 +874,15 @@ function CyEarthCenterView({ cySky }) {
       ))}
       {/* Thin lines: Earth to the middle of each small circle, and from there to the planet */}
       {cyPlanetBits.filter((p) => !p.cyInner).map((p) => (
-        <line key={`el${p.cyName}`} x1={cyMid} y1={cyMid} x2={p.cyMiddle.x} y2={p.cyMiddle.y} stroke={p.cyColor} strokeOpacity="0.3" />
+        <line key={`el${p.cyName}`} x1={cyEx} y1={cyEy} x2={p.cyMiddle.x} y2={p.cyMiddle.y} stroke={p.cyColor} strokeOpacity="0.3" />
       ))}
       {cyPlanetBits.map((p) => (
         <line key={`em${p.cyName}`} x1={p.cyMiddle.x} y1={p.cyMiddle.y} x2={p.x} y2={p.y} stroke={p.cyColor} strokeOpacity="0.6" />
       ))}
       {/* Sun, Earth, moon, planets */}
-      <line x1={cyMid} y1={cyMid} x2={cySun.x} y2={cySun.y} stroke={cySunColor} strokeOpacity="0.3" />
+      <line x1={cyEx} y1={cyEy} x2={cySun.x} y2={cySun.y} stroke={cySunColor} strokeOpacity="0.3" />
       <circle cx={cySun.x} cy={cySun.y} r="2" fill={cySunColor} />
-      <circle cx={cyMid} cy={cyMid} r="2.5" fill="#4ade80" />
+      <circle cx={cyEx} cy={cyEy} r="2.5" fill="#4ade80" />
       {cyPlanetBits.map((p) => (
         <circle key={`ed${p.cyName}`} cx={p.x} cy={p.y} r={cyDotSize[p.cyName]} fill={p.cyColor} />
       ))}
@@ -895,31 +890,34 @@ function CyEarthCenterView({ cySky }) {
   );
 }
 
-// ---- Sun box: sun in the middle drawing, and the Earth seen from the sun ----
-// The color key is here once; the Earth box uses the same colors.
-function CySunBox({ cySky }) {
+// ---- Earth box: the Earth going around the sun, and the Earth seen from the sun ----
+// Phone: under the planets box. Wide screen: bottom left, under the day view.
+function CyEarthBox({ cySky }) {
   return (
-    <div className="w-full max-w-sm mt-3 lg:mt-0 lg:fixed lg:left-4 lg:bottom-4 lg:z-10 lg:w-[650px] lg:max-w-none bg-slate-800/95 border border-slate-600 rounded-xl p-2 shadow-lg">
-      <p className="text-center text-xs font-semibold text-slate-300">Sun in the middle</p>
-      {/* Planets at real distances (big), the Earth going around the sun, the Earth seen from the sun.
-          Phone: the real one on top, the other two under it. */}
-      <div className="flex flex-wrap lg:flex-nowrap items-center justify-center gap-y-1">
-        <div className="w-full lg:w-[42%] px-0.5">
-          <CySunCenterView cySky={cySky} />
-        </div>
-        <div className="w-1/2 lg:w-[29%] px-0.5">
-          <CyEarthOrbitView cySky={cySky} />
-        </div>
-        <div className="w-1/2 lg:w-[29%] px-0.5">
-          <CyEarthCloseUp cySky={cySky} />
-        </div>
+    <div className="w-full max-w-sm mt-3 lg:mt-0 lg:fixed lg:left-4 lg:bottom-4 lg:z-10 lg:w-[560px] lg:h-[326px] lg:max-w-none bg-slate-800/95 border border-slate-600 rounded-xl p-2 shadow-lg flex items-center justify-center">
+      <div className="w-1/2 px-1">
+        <CyEarthOrbitView cySky={cySky} />
       </div>
-      {/* Which color is which planet (for both boxes) */}
-      <div className="flex flex-wrap justify-center gap-x-2 text-[11px] leading-4">
-        {cyPlanets.map((p) => (
-          <span key={p.cyName} style={{ color: p.cyColor }}>● {p.cyName}</span>
-        ))}
-        <span className="text-green-400">● Earth</span>
+      <div className="w-1/2 px-1">
+        <CyEarthCloseUp cySky={cySky} />
+      </div>
+    </div>
+  );
+}
+
+// ---- Planets box: sun in the middle and Earth in the middle, side by side, same size ----
+// No color key: the day view already shows the planet names.
+// Phone: one under the other. Wide screen: bottom right.
+function CyPlanetsBox({ cySky }) {
+  return (
+    <div className="w-full max-w-sm mt-3 lg:mt-0 lg:fixed lg:right-4 lg:bottom-4 lg:z-10 lg:w-[672px] lg:max-w-none bg-slate-800/95 border border-slate-600 rounded-xl p-2 shadow-lg flex flex-wrap lg:flex-nowrap justify-center gap-y-2 lg:gap-x-4">
+      <div className="w-full lg:w-1/2">
+        <p className="text-center text-xs font-semibold text-slate-300">Sun in the middle</p>
+        <CySunCenterView cySky={cySky} />
+      </div>
+      <div className="w-full lg:w-1/2">
+        <p className="text-center text-xs font-semibold text-slate-300">Earth in the middle</p>
+        <CyEarthCenterView cySky={cySky} />
       </div>
     </div>
   );
@@ -981,29 +979,46 @@ export default function CySunMoonSky() {
       {/* Wide screen: fixed at the top right, right above the buttons */}
       <p className="text-lg font-semibold mb-2 lg:mb-0 lg:fixed lg:top-4 lg:right-4 lg:z-20 lg:w-[216px] lg:text-center lg:text-sm lg:whitespace-nowrap">{cyDateText(cyTime)}</p>
 
-      {/* Two maps.
-          Wide screen: Toronto (middle), Equator (right), sized so no scrolling.
-          Phone: Toronto on top, then the sun-in-the-middle drawing, then Equator. */}
-      <div className="w-full max-w-6xl lg:max-w-none grid grid-cols-2 gap-2 lg:flex lg:flex-row lg:items-start lg:justify-start lg:gap-4">
+      {/* How to use it. Phone: under the date. Wide screen: at the top, over the city map. */}
+      <p className="text-sm text-sky-300 text-center mb-2 lg:mb-0 lg:fixed lg:top-3 lg:left-[592px] lg:w-[446px] lg:z-20 lg:text-xs lg:whitespace-nowrap">
+        Press the arrows ← → to move the time, and see how everything moves.
+      </p>
+
+      {/* Maps.
+          Wide screen: city map, then Equator map with the numbers, next to the day view.
+          Phone: city map, Equator map with the numbers, day view, planets box. */}
+      <div className="w-full max-w-6xl lg:max-w-none lg:mt-6 grid grid-cols-2 gap-2 lg:flex lg:flex-row lg:items-center lg:justify-start lg:gap-4">
         {/* Sun in the middle. Phone: right under Toronto, above the two small maps.
             Wide screen: it is fixed at the left side, so this wrapper disappears (lg:contents). */}
         {/* Day view. Phone: right under Toronto. Wide screen: fixed at the top left. */}
         <div className="col-span-2 flex justify-center order-2 lg:contents">
           <CyDayView cySky={cySky} />
         </div>
+        {/* Planets box (sun in the middle, Earth in the middle). Phone: under the day view.
+            Wide screen: fixed at the bottom right. */}
         <div className="col-span-2 flex justify-center order-2 lg:contents">
-          <CySunBox cySky={cySky} />
+          <CyPlanetsBox cySky={cySky} />
         </div>
-        {/* Wide screen: empty space on the left (the day view and Sun box are there) */}
-        <div className="hidden lg:block lg:order-1 lg:w-[650px] lg:shrink-0" />
-        <div className="col-span-2 justify-self-center w-full order-1 lg:order-2" style={{ maxWidth: cyScale ? '340px' : 'min(30rem, calc(100vh - 380px))' }}>
+        {/* Wide screen: empty space on the left (the day view is there) */}
+        <div className="hidden lg:block lg:order-1 lg:w-[560px] lg:shrink-0" />
+        <div className="col-span-2 justify-self-center w-full order-1 lg:order-2" style={{ maxWidth: cyScale ? '270px' : 'min(30rem, calc(100vh - 380px))' }}>
           <p className="text-center text-sm font-semibold text-slate-200">{cySky.cyCityName}</p>
           <CySkyMap cyLatitude={cySky.cyLat} cyPlaceName={cySky.cyCityName} cySky={cySky} />
         </div>
+        {/* Small Equator map, right next to the city map, to compare them. The numbers under it. */}
+        <div className="col-span-2 justify-self-center order-1 lg:order-2 lg:w-[150px] lg:shrink-0 flex items-center gap-3 lg:flex-col lg:gap-1">
+          <div className="w-36 lg:w-[140px]">
+            <p className="text-center text-xs font-semibold text-slate-300">Equator</p>
+            <CySkyMap cyLatitude={0} cyPlaceName="Equator" cySky={cySky} cySimple />
+          </div>
+          <CyNumbers cySky={cySky} />
+        </div>
       </div>
 
-      {/* Earth box: under the maps on a phone, bottom right on a wide screen */}
-      <CyEarthBox cySky={cySky} />
+      {/* Two pictures of the Earth: under the planets box on a phone, bottom left on a wide screen */}
+      <div className="flex justify-center w-full">
+        <CyEarthBox cySky={cySky} />
+      </div>
 
       {/* Buttons: fixed, so they never move when the words change.
           Phone: one bar across the bottom. Wide screen: top right, under the date (two rows). */}
