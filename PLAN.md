@@ -21,6 +21,16 @@ Next step: the developer will say what to change next.
 - The small "N" badge at the bottom left only shows on this computer, not online.
 - Push only when the developer says yes. Show the file list first and wait.
 - After a push, open the live page and check it shows the new version.
+- Offline copy: `sun-moon-sky-offline.html` in the learning folder (one file, works with no internet).
+  EVERY change to the sky page must also remake this file. How (made 30-Nov):
+  1. A small build folder (in Claude's scratch area) with: next.config.mjs (output 'export',
+     experimental.externalDir), tailwind.config.js (content = the real cy-sun-moon-sky.js), postcss, styles.css,
+     pages/_app.js, pages/index.js (`export { default } from 'C:/dev2/cy-nextjs-live/pages/cy-sun-moon-sky.js'`),
+     and a node_modules shortcut (junction) to this folder's node_modules.
+  2. Build there: `node node_modules/next/dist/bin/next build --webpack`. It makes an `out` folder.
+  3. A small node script puts the CSS and every script from `out` inside index.html (scripts at the end of
+     the body; use a function in replace() so "$" signs in the code stay as they are). Save as the offline file.
+  4. Test: hidden Edge (`msedge --headless=new --screenshot`) on the file, 1280x720. The browser pane can't run local files.
 
 ## Last push
 - 30-Nov-2026: "Added planets, stars and city picker." (commit 00dcb7e). All 4 files:
