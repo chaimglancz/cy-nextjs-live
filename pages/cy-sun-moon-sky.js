@@ -333,20 +333,40 @@ function CySkyMap({ cyLatitude, cyPlaceName, cySky, cyShowDirections = true }) {
 // Front half bright, back half faded. Earth in the middle.
 const cyTiltLook = cyRad(12);
 
+// "+3°", "-4°" or "0°"
+function cyTiltText(cyOff) {
+  const cyWhole = Math.round(cyOff);
+  return `${cyWhole > 0 ? '+' : ''}${cyWhole}°`;
+}
+
 function CyTiltView({ cySky }) {
   const cyW = 260;
   const cyH = 120;
   const cyMidX = cyW / 2;
   const cyMidY = 66;
-  const cyR = 112;
+  const cyR = 104; // leaves room for W and E at the sides
   const cyRound = (v) => Math.round(v * 100) / 100;
 
-  // [x, y, z] -> spot in this small picture. y below 0 = the front half.
-  const cyToSmall = ([x, y, z]) => ({
-    x: cyRound(cyMidX + cyR * x),
-    y: cyRound(cyMidY - cyR * (y * Math.sin(cyTiltLook) + z * Math.cos(cyTiltLook))),
-    cyFront: y < 0,
-  });
+  // Turns with the big Toronto map: each place on the circle points the same way
+  // as it does on the Toronto map right now. Seen from the south: W left, E right.
+  // Up and down in this picture is only the 5 tilt.
+  const cyMapAngle = (cyPlace) => {
+    const cyB = cyWhere(cyPlace, 0, cySky, cyTorontoLat);
+    return Math.atan2(cyB.north, cyB.east);
+  };
+
+  // [x, y, z] -> spot in this small picture. South half = the front.
+  const cyToSmall = ([x, y, z]) => {
+    const cyLen = Math.hypot(x, y);
+    const cyA = cyMapAngle(cyDeg(Math.atan2(y, x)));
+    const cyEast = cyLen * Math.cos(cyA);
+    const cyNorth = cyLen * Math.sin(cyA);
+    return {
+      x: cyRound(cyMidX + cyR * cyEast),
+      y: cyRound(cyMidY - cyR * (cyNorth * Math.sin(cyTiltLook) + z * Math.cos(cyTiltLook))),
+      cyFront: cyNorth < 0,
+    };
+  };
 
   const cyParts = (cyPointAt) => {
     const cyList = [];
@@ -369,6 +389,8 @@ function CyTiltView({ cySky }) {
     { cyName: 'ראש', ...cyToSmall(cyOnMoonCircle(cySky, 0)) },
     { cyName: 'זנב', ...cyToSmall(cyOnMoonCircle(cySky, 180)) },
   ];
+  // Number marks on the flat circle
+  const cySmallMarks = cyMarks.map((m) => ({ m, ...cyToSmall([Math.cos(cyRad(m)), Math.sin(cyRad(m)), 0]) }));
   const cyApart = cyNorm(cySky.cyMoonPlace - cySky.cySunPlace); // how far the moon is past the sun
 
   return (
@@ -378,6 +400,8 @@ function CyTiltView({ cySky }) {
       <div className="text-sm leading-6">
         <p><span className="text-yellow-300 font-semibold">Sun:</span> {Math.round(cySky.cySunPlace)}°</p>
         <p><span className="text-slate-200 font-semibold">Moon:</span> {Math.round(cySky.cyMoonPlace)}°</p>
+        {/* How far the moon is off the flat circle: + above, - below, whole degrees */}
+        <p><span className="text-slate-200 font-semibold">Moon tilt:</span> {cyTiltText(cySky.cyMoonOff)}</p>
         <p><span className="text-sky-300 font-semibold">Moon past the sun:</span> {Math.round(cyApart)}°</p>
       </div>
       <svg viewBox={`0 0 ${cyW} ${cyH}`} className="w-full">
@@ -398,6 +422,16 @@ function CyTiltView({ cySky }) {
         ))}
         {cyTilted.filter((p) => p.cyOver).map((p, i) => (
           <polyline key={`tf${i}`} points={p.cyPoints} fill="none" stroke={cyMoonColor} strokeDasharray="3 4" strokeWidth="1.5" />
+        ))}
+
+        {/* W and E, like the big map */}
+        <text x="6" y={cyMidY + 4} fill="#e2e8f0" fontSize="11" fontWeight="bold">W</text>
+        <text x={cyW - 6} y={cyMidY + 4} fill="#e2e8f0" fontSize="11" fontWeight="bold" textAnchor="end">E</text>
+
+        {/* 0, 90, 180, 270 on the flat circle */}
+        {cySmallMarks.map((s) => (
+          <text key={`sm${s.m}`} x={s.x} y={s.y - 5} fill={cyCircleColor} fillOpacity={s.cyFront ? 1 : 0.5}
+            fontSize="9" textAnchor="middle">{s.m}</text>
         ))}
 
         {/* ראש and זנב: where the two circles cross */}
