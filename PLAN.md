@@ -95,6 +95,11 @@ Planets: the developer's numbers from stars / planets.xlsx (start of 1990), same
 Buttons: left arrow = back, right arrow = forward (keyboard too). 1 hour / 1 day / 30 days / 1 year (exactly 365 days). Now.
 
 ## Other pages
+- 2-Dec-2026: both family pages are OFF (they show "not found"). The code is still here.
+  To turn them on again: delete the `rewrites` part in next.config.mjs.
+- 2-Dec-2026: Supabase box was asleep, woken up. The family list is now LOCKED:
+  the "Everyone can view family members" rule was removed. Only the developer, signed in, can read or change it.
+  So if the family pages come back, they show nothing to a visitor who is not signed in.
 - `pages/family-tree-editable.js` - now on GitHub too. Only reads the family list. Can't change anything.
 - `pages/family-tree.js` - the family tree, already online.
 
