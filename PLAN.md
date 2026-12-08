@@ -100,6 +100,8 @@ Buttons: left arrow = back, right arrow = forward (keyboard too). 1 hour / 1 day
 - 2-Dec-2026: Supabase box was asleep, woken up. The family list is now LOCKED:
   the "Everyone can view family members" rule was removed. Only the developer, signed in, can read or change it.
   So if the family pages come back, they show nothing to a visitor who is not signed in.
+  To unlock it again (everyone can read): Supabase > the project > SQL Editor, paste this, Run:
+  `create policy "Everyone can view family members" on public.family_members for select to public using (true);`
 - `pages/family-tree-editable.js` - now on GitHub too. Only reads the family list. Can't change anything.
 - `pages/family-tree.js` - the family tree, already online.
 
