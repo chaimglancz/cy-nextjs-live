@@ -352,7 +352,7 @@ export default function CyVowels() {
   return (
     <div className="min-h-screen bg-slate-900 text-white px-4 py-4 flex flex-col items-center">
       <div className="w-full max-w-4xl flex gap-4 text-sm text-slate-400 mb-2">
-        <Link href="/" className="hover:text-white">
+        <Link href="/learn" className="hover:text-white">
           ← Home
         </Link>
         <Link href="/voice" className="hover:text-white">

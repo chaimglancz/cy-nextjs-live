@@ -17,7 +17,7 @@ export default function CyVoiceHome() {
       </Head>
       <div className="min-h-screen bg-slate-900 text-white px-4 py-10 flex flex-col items-center">
         <div className="w-full max-w-xl text-sm text-slate-400 mb-4">
-          <Link href="/" className="hover:text-white">
+          <Link href="/learn" className="hover:text-white">
             ← Home
           </Link>
         </div>
