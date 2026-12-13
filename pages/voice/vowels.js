@@ -1,11 +1,11 @@
 // Vowels: talk, and see your sound.
-// Top (calm): your wave. The page finds your base (how many repeats a second) and shows 3 repeats.
+// Bottom (calm): your wave. The page finds your base (how many repeats a second) and shows 3 repeats.
 //   Each new picture is lined up with the last one and mixed in (90% old, 10% new), so it stays calm.
 //   The dotted lines are one repeat of your base. The base number changes once a second.
-// Bottom left (fast): the red chart, up to 5000. A new thin column every moment, sliding left.
+// Top left (fast): the red chart, up to 5000. A new thin column every moment, sliding left.
 //   Low waves at the bottom, high at the top. Dark = a big wave. Voice is orange, hiss is purple.
 //   Slider "Quiet lines" (20 to 90): how many steps (dB) quieter than the strongest line still show.
-// Bottom right: the hill. The same heights as the chart (0 to 5000), one point every 100.
+// Top right: the hill. The same heights as the chart (0 to 5000), one point every 100.
 //   Further right = a bigger wave. It follows your voice, a little calm, and stays when you stop talking.
 //   So you can hold a vowel ("aaaa"), stop, and read its hills.
 // The sound stays in this browser. Nothing is sent anywhere.
@@ -13,7 +13,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
-const cyRepeats = 3; // the top drawing shows 3 repeats of the base
+const cyRepeats = 3; // the wave drawing shows 3 repeats of the base
 const cyTopHz = 5000; // the top of the red chart
 const cyMix = 0.1; // how much of each new picture goes into the top wave (smaller = calmer)
 const cyChartW = 720;
@@ -32,8 +32,8 @@ export default function CyVowels() {
   const cyChartRef = useRef(null);
   const cyHillRef = useRef(null);
   const cyAudio = useRef({}); // the sound parts that are running now
-  const cyQuietRef = useRef(70); // the slider, read while drawing
-  const [cyQuiet, setCyQuiet] = useState(70);
+  const cyQuietRef = useRef(30); // the slider, read while drawing
+  const [cyQuiet, setCyQuiet] = useState(30);
   const [cyOnNow, setCyOnNow] = useState(false);
   const [cyError, setCyError] = useState('');
 
@@ -129,7 +129,7 @@ export default function CyVowels() {
       return null;
     }
 
-    // ---- Top: the calm wave ----
+    // ---- Bottom: the calm wave ----
     function cyDrawWave() {
       cyAnalyser.getFloatTimeDomainData(cyTime);
       const p = cyFindPeriod();
@@ -229,7 +229,7 @@ export default function CyVowels() {
       wc.fillText(cyShownBase ? `base: ${cyShownBase}` : 'no repeat (quiet or hiss)', 8, 20);
     }
 
-    // ---- Bottom left: the fast chart. Slide left, add one new column on the right ----
+    // ---- Top left: the fast chart. Slide left, add one new column on the right ----
     // Gives back true when this column is a real voice (so the hill can use it).
     function cyDrawColumn() {
       cyAnalyser.getByteFrequencyData(cyFreq);
@@ -302,7 +302,7 @@ export default function CyVowels() {
       }
     }
 
-    // ---- Bottom right: draw the hill. Same heights as the chart, bigger = further right ----
+    // ---- Top right: draw the hill. Same heights as the chart, bigger = further right ----
     function cyDrawHill() {
       const W = cyHill.width;
       const H = cyHill.height;
@@ -377,10 +377,7 @@ export default function CyVowels() {
       </p>
 
       <div className="w-full max-w-4xl">
-        <p className="text-sm text-slate-300 mb-1">Your wave, calm (dotted lines = one repeat of your base)</p>
-        <canvas ref={cyWaveRef} width={720} height={150} className="w-full rounded-lg border border-slate-700" />
-
-        <div className="flex gap-2 mt-4 mb-1 text-sm text-slate-300">
+        <div className="flex gap-2 mb-1 text-sm text-slate-300">
           <p className="flex-1">The red chart, fast (dark = big wave, newest on the right)</p>
           <p className="w-28 sm:w-40 shrink-0">The hill (right = big)</p>
         </div>
@@ -419,6 +416,10 @@ export default function CyVowels() {
           </div>
         </div>
         <p className="text-xs text-slate-400 mt-1 text-right">time →</p>
+
+        {/* The wave: at the bottom */}
+        <p className="text-sm text-slate-300 mt-4 mb-1">Your wave, calm (dotted lines = one repeat of your base)</p>
+        <canvas ref={cyWaveRef} width={720} height={150} className="w-full rounded-lg border border-slate-700" />
       </div>
     </div>
   );
