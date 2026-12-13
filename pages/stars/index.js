@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 const cyParts = [
   { cyName: 'Night sky', cyNote: 'The whole sky in one circle. Turn the time.', cyHref: '/stars/sky' },
-  { cyName: 'Planets up close', cyNote: 'A 5° circle around the sun, moon and each planet.', cyHref: '/stars/planets' },
+  { cyName: 'Planets up close', cyNote: 'A 50° circle around the sun, moon and each planet.', cyHref: '/stars/planets' },
 ];
 
 export default function CyStarsHome() {

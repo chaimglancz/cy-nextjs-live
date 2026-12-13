@@ -9,6 +9,7 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useCyTime, CyTimePanel } from '../../lib/cy-time';
+import { CyMoonShape, cyTowardSunPlace, cyIsMazalLine, cyMazalLineColor } from '../../lib/cy-moon';
 import { cyStarList, cyStarLines, cyMainLines } from '../../data/cy-stars';
 import {
   cySunColor, cyMoonColor, cyEquatorColor, cyTilt,
@@ -100,10 +101,16 @@ function CyRoundMap({ cySky }) {
       <polyline points={cyNsLine(0)} fill="none" stroke={cyEquatorColor} strokeOpacity="0.6" strokeWidth="1.2" />
 
       {/* Constellation lines, then the stars */}
-      {cyLines.map(([a, b], i) => (
-        <line key={`l${i}`} x1={cyStars[a].x} y1={cyStars[a].y} x2={cyStars[b].x} y2={cyStars[b].y}
-          stroke="#7dd3fc" strokeOpacity={cyStars[a].cyUp && cyStars[b].cyUp ? 0.45 : 0.2} strokeWidth="0.8" />
-      ))}
+      {/* The 12 mazalos: white lines. The other constellations: blue. */}
+      {cyLines.map(([a, b], i) => {
+        const cyZ = cyIsMazalLine([a, b]);
+        const cyBoth = cyStars[a].cyUp && cyStars[b].cyUp;
+        return (
+          <line key={`l${i}`} x1={cyStars[a].x} y1={cyStars[a].y} x2={cyStars[b].x} y2={cyStars[b].y}
+            stroke={cyZ ? cyMazalLineColor : '#7dd3fc'} strokeOpacity={cyZ ? (cyBoth ? 0.8 : 0.35) : (cyBoth ? 0.45 : 0.2)}
+            strokeWidth={cyZ ? 1.1 : 0.8} />
+        );
+      })}
       {cyShapes.map((cyS) => cyS.cyStarsInOrder.slice(1).map((b, i) => {
         const a = cyS.cyStarsInOrder[i];
         return (
@@ -133,8 +140,9 @@ function CyRoundMap({ cySky }) {
         </g>
       ))}
       <g opacity={cyFade(cyMoon)}>
-        <circle cx={cyMoon.x} cy={cyMoon.y} r="7" fill={cyMoonColor} stroke="#94a3b8" />
-        <text x={cyMoon.x + 9} y={cyMoon.y + 4} fill={cyMoonColor} fontSize="11" fontWeight="bold">Moon</text>
+        <CyMoonShape x={cyMoon.x} y={cyMoon.y} r={9} cySky={cySky}
+          cyToward={cySpot(cyWhere(cyTowardSunPlace(cySky), cySky.cyMoonOff, cySky))} />
+        <text x={cyMoon.x + 11} y={cyMoon.y + 4} fill={cyMoonColor} fontSize="11" fontWeight="bold">Moon</text>
       </g>
       <circle cx={cySun.x} cy={cySun.y} r="11" fill={cySunColor} stroke="#f59e0b" strokeWidth="2" opacity={cyFade(cySun)} />
 
@@ -213,7 +221,11 @@ function CyDayView({ cySky }) {
       const cyShift = a.x < b.x ? -cyW : cyW; // move b next to a, across the edge
       return [[a, { ...b, x: b.x + cyShift }], [{ ...a, x: a.x - cyShift }, b]];
     });
-  const cyConLines = cyWrapLines(cyMainLines);
+  // The 12 mazalos (white) are kept apart from the other lines (blue)
+  const cyConLines = [
+    ...cyWrapLines(cyMainLines.filter((l) => !cyIsMazalLine(l))).map((l) => [...l, false]),
+    ...cyWrapLines(cyMainLines.filter(cyIsMazalLine)).map((l) => [...l, true]),
+  ];
   // The famous shapes: each star joined to the next one
   const cyShapeLines = cyShapes.map((cyS) => ({
     ...cyS,
@@ -247,8 +259,9 @@ function CyDayView({ cySky }) {
       <svg viewBox={`0 0 ${cyW} ${cyH}`} className="w-full">
         <text x="2" y="10" fill="#94a3b8" fontSize="10">{cySky.cyCityName}, all around (south in the middle)</text>
         {/* Constellation lines, then the stars */}
-        {cyConLines.map(([a, b], i) => (
-          <line key={`cn${i}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#7dd3fc" strokeOpacity="0.35" strokeWidth="0.6" />
+        {cyConLines.map(([a, b, cyZ], i) => (
+          <line key={`cn${i}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={cyZ ? cyMazalLineColor : '#7dd3fc'}
+            strokeOpacity={cyZ ? 0.7 : 0.35} strokeWidth={cyZ ? 0.8 : 0.6} />
         ))}
         {/* Famous shapes: Winter Hexagon (pink), Summer Triangle (yellow), dotted */}
         {cyShapeLines.map((cyS) => cyS.cyLines.map(([a, b], i) => (
@@ -278,7 +291,8 @@ function CyDayView({ cySky }) {
           </g>
         ))}
         {/* Moon: small, so you can see if it is on the sun's path, above it, or below it */}
-        <circle cx={cyMoon.x} cy={cyMoon.y} r="3" fill={cyMoonColor} />
+        <CyMoonShape x={cyMoon.x} y={cyMoon.y} r={4} cySky={cySky}
+          cyToward={cySpotOf(cyWhere(cyTowardSunPlace(cySky), cySky.cyMoonOff, cySky))} />
         {!cyMoon.cyTooLow && (
           <text x={cyMoonName.cyLabel.x} y={cyMoonName.cyLabel.y} fill={cyMoonColor} fontSize="7.5" fontWeight="bold"
             textAnchor={cyMoonName.cyLabel.cyAnchor}>Moon</text>
