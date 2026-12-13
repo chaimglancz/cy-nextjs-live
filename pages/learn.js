@@ -1,5 +1,5 @@
 // Home page: pick a topic. Each box is a link to its own page.
-// Voice is ready. Stars is not built yet.
+// Voice and Stars are ready.
 // (The old pages, like the sky page and cy-voice, are not linked here. They still work by their own address.)
 
 import Head from 'next/head';
@@ -7,7 +7,7 @@ import Link from 'next/link';
 
 const cyTopics = [
   { cyName: 'Voice', cyNote: 'See your voice: waves, vowels, letters.', cyHref: '/voice' },
-  { cyName: 'Stars', cyNote: 'The night sky. Not built yet.', cyHref: null },
+  { cyName: 'Stars', cyNote: 'The night sky: a round map and a time slider.', cyHref: '/stars' },
 ];
 
 export default function Home() {
