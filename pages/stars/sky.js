@@ -4,14 +4,14 @@
 // The map goes far under the ground, down to the bottom of the 12 mazalos, so all planets show.
 // It is very stretched near the edge.
 // On the side: the time. Move the slider (or the arrows) and the sky turns like a wheel.
-// Bottom: all around, from north to north (south in the middle), the same as on the old sky page.
+// Under it, half size: all around, from north to north (south in the middle), the same as on the old sky page.
 
 import Head from 'next/head';
 import Link from 'next/link';
 import { useCyTime, CyTimePanel } from '../../lib/cy-time';
 import { cyStarList, cyStarLines, cyMainLines } from '../../data/cy-stars';
 import {
-  cySunColor, cyMoonColor, cyEquatorColor,
+  cySunColor, cyMoonColor, cyEquatorColor, cyTilt,
   cyRad, cyDeg, cyNorm, cyAllAround, cySkyAt, cyPlanetsAt, cyWhere, cyStarWhere,
   cyWhereFromNsTurn, cyMazalos, cyStarNames,
 } from '../../lib/cy-sky';
@@ -19,6 +19,14 @@ import {
 const cyRound = (v) => Math.round(v * 100) / 100;
 const cyLineStars = new Set(cyMainLines.flat()); // stars the constellation lines need
 const cyMazalColor = '#fbbf24';
+
+// Famous star shapes, drawn as dotted lines on both pictures. Numbers = place in cyStarList:
+// 0 Sirius, 4 Vega, 5 Capella, 6 Rigel, 7 Procyon, 11 Altair, 13 Aldebaran, 16 Pollux, 19 Deneb, 23 Castor
+// The Winter Hexagon takes in both heads of the twins (Pollux and Castor), so it has 7 corners.
+const cyShapes = [
+  { cyName: 'Winter Hexagon', cyColor: '#f9a8d4', cyStarsInOrder: [0, 7, 16, 23, 5, 13, 6, 0] },
+  { cyName: 'Summer Triangle', cyColor: '#fcd34d', cyStarsInOrder: [4, 19, 11, 4] },
+];
 
 // The lowest stars shown (how far south). Deep enough for the bottom of עקרב and קשת,
 // but never all the way to the spot right under your feet.
@@ -77,13 +85,17 @@ function CyRoundMap({ cySky }) {
   const cySides = [['N', 0, -1], ['S', 0, 1], ['E', -1, 0], ['W', 1, 0]];
 
   return (
-    <svg viewBox={`0 0 ${cySize} ${cySize}`} className="w-full">
+    // The bottom of the circle (far under the ground on the south side) is empty, so it is cut off
+    <svg viewBox={`0 ${cyC - cyR - 4} ${cySize} ${cyR + cyGroundR + 34}`} className="w-full" style={{ maxHeight: 'calc(64vh - 56px)' }}>
       {/* Under the ground: grey. Over the ground: dark blue sky. */}
       <circle cx={cyC} cy={cyC} r={cyR} fill="#334155" fillOpacity="0.55" />
       <circle cx={cyC} cy={cyC} r={cyGroundR} fill="#0b1530" />
 
       {/* The bottom of the mazalos: the edge of what is shown */}
-      <polyline points={cyNsLine(cyLowest)} fill="none" stroke="#94a3b8" strokeOpacity="0.6" strokeDasharray="4 4" />
+      {/* Dotted lines 23.5 north and south of the sky's equator: the sun stays between them */}
+      {[cyTilt, -cyTilt].map((cyNs) => (
+        <polyline key={cyNs} points={cyNsLine(cyNs)} fill="none" stroke={cyEquatorColor} strokeOpacity="0.6" strokeDasharray="3 5" />
+      ))}
       {/* The sky's equator */}
       <polyline points={cyNsLine(0)} fill="none" stroke={cyEquatorColor} strokeOpacity="0.6" strokeWidth="1.2" />
 
@@ -92,6 +104,13 @@ function CyRoundMap({ cySky }) {
         <line key={`l${i}`} x1={cyStars[a].x} y1={cyStars[a].y} x2={cyStars[b].x} y2={cyStars[b].y}
           stroke="#7dd3fc" strokeOpacity={cyStars[a].cyUp && cyStars[b].cyUp ? 0.45 : 0.2} strokeWidth="0.8" />
       ))}
+      {cyShapes.map((cyS) => cyS.cyStarsInOrder.slice(1).map((b, i) => {
+        const a = cyS.cyStarsInOrder[i];
+        return (
+          <line key={`${cyS.cyName}${i}`} x1={cyStars[a].x} y1={cyStars[a].y} x2={cyStars[b].x} y2={cyStars[b].y}
+            stroke={cyS.cyColor} strokeOpacity={cyStars[a].cyUp && cyStars[b].cyUp ? 0.8 : 0.35} strokeWidth="1" strokeDasharray="3 3" />
+        );
+      }))}
       {cyStars.filter((s) => s.cyShow).map((s, i) => (
         <circle key={`s${i}`} cx={s.x} cy={s.y} r={s.r} fill="#f8fafc" opacity={cyFade(s)} />
       ))}
@@ -140,11 +159,6 @@ const cyDayLow = -75; // lowest height shown
 const cyDayHigh = 90; // straight up
 const cyBrightEnough = 2.5; // stars this bright or brighter always show
 const cyAllLineStars = new Set(cyStarLines.flat());
-// Famous star shapes: 0 Sirius, 4 Vega, 5 Capella, 6 Rigel, 7 Procyon, 11 Altair, 13 Aldebaran, 16 Pollux, 19 Deneb
-const cyShapes = [
-  { cyName: 'Winter Hexagon', cyColor: '#f9a8d4', cyStarsInOrder: [0, 7, 16, 5, 13, 6, 0] },
-  { cyName: 'Summer Triangle', cyColor: '#fcd34d', cyStarsInOrder: [4, 19, 11, 4] },
-];
 
 function CyDayView({ cySky }) {
   const cyW = 480;
@@ -301,19 +315,18 @@ export default function CyStarsSky() {
           <span className="ml-auto">{cySky.cyCityName}</span>
         </div>
 
-        {/* Top: the round map, and the time buttons on the side */}
+        {/* The round map, the night sky under it (half size), and the time buttons on the side.
+            Made to fit in one screen. */}
         <div className="flex flex-col lg:flex-row gap-3 items-center lg:items-start">
-          <div className="w-full lg:flex-1" style={{ maxWidth: 'min(100%, calc(100vh - 60px))' }}>
+          <div className="w-full lg:flex-1 flex flex-col items-center gap-2">
             <CyRoundMap cySky={cySky} />
+            <div className="bg-slate-800 border border-slate-600 rounded-xl p-1" style={{ width: 'min(100%, calc(34vh * 1.66))' }}>
+              <CyDayView cySky={cySky} />
+            </div>
           </div>
-          <div className="w-full lg:w-80 lg:shrink-0 lg:sticky lg:top-3">
+          <div className="w-full lg:w-80 lg:shrink-0">
             <CyTimePanel cyT={cyT} />
           </div>
-        </div>
-
-        {/* Bottom: all around */}
-        <div className="w-full bg-slate-800 border border-slate-600 rounded-xl p-2">
-          <CyDayView cySky={cySky} />
         </div>
       </div>
     </div>
