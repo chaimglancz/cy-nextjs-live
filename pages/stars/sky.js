@@ -3,18 +3,18 @@
 // The white circle is the ground line (the horizon). Outside it is under the ground (grey).
 // The map goes far under the ground, down to the bottom of the 12 mazalos, so all planets show.
 // It is very stretched near the edge.
-// Middle: the time. Move the slider (or the arrows) and the sky turns like a wheel.
-// Bottom: looking out all around, from north to north (south in the middle).
+// On the side: the time. Move the slider (or the arrows) and the sky turns like a wheel.
+// Bottom: all around, from north to north (south in the middle), the same as on the old sky page.
 
-import { useState, useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
-import { cyStarList, cyMainLines } from '../data/cy-stars';
+import { useCyTime, CyTimePanel } from '../../lib/cy-time';
+import { cyStarList, cyStarLines, cyMainLines } from '../../data/cy-stars';
 import {
-  cyCities, cyHourMs, cySunColor, cyMoonColor, cyEquatorColor,
+  cySunColor, cyMoonColor, cyEquatorColor,
   cyRad, cyDeg, cyNorm, cyAllAround, cySkyAt, cyPlanetsAt, cyWhere, cyStarWhere,
-  cyWhereFromNsTurn, cyDateText, cyNowHour, cyMazalos, cyStarNames,
-} from '../lib/cy-sky';
+  cyWhereFromNsTurn, cyMazalos, cyStarNames,
+} from '../../lib/cy-sky';
 
 const cyRound = (v) => Math.round(v * 100) / 100;
 const cyLineStars = new Set(cyMainLines.flat()); // stars the constellation lines need
@@ -65,7 +65,6 @@ function CyRoundMap({ cySky }) {
       const p = cySpot(cyWhere(30 * k + 1 + i, 0, cySky));
       return `${p.x},${p.y}`;
     }).join(' '),
-    cyLabel: cySpot(cyWhere(30 * k + 15, -6, cySky)),
     cyMid: cySpot(cyWhere(30 * k + 15, 0, cySky)),
   }));
 
@@ -104,8 +103,6 @@ function CyRoundMap({ cySky }) {
       {cyMazalPieces.map((m) => (
         <g key={m.cyName}>
           <polyline points={m.cyPoints} fill="none" stroke={cyMazalColor} strokeWidth="2" strokeOpacity={m.cyMid.cyUp ? 0.9 : 0.45} />
-          <text x={m.cyLabel.x} y={m.cyLabel.y} fill={cyMazalColor} fillOpacity={m.cyLabel.cyUp ? 1 : 0.55}
-            fontSize="13" fontWeight="bold" textAnchor="middle" dominantBaseline="middle">{m.cyName}</text>
         </g>
       ))}
 
@@ -136,27 +133,40 @@ function CyRoundMap({ cySky }) {
   );
 }
 
-// ---- Bottom: looking out all around ----
-// North on both sides, east on the left, south in the middle. Up = how high. Grey = under the ground.
-function CyLookOut({ cySky }) {
-  const cyW = 900;
-  const cyH = 300;
-  const cyTop = 14;
-  const cyLow = -30;
-  const cyHigh = 90;
-  const cyY = (cyAlt) => cyTop + ((cyHigh - cyAlt) / (cyHigh - cyLow)) * (cyH - cyTop - 4);
+// ---- Bottom: all around the city, from north to north ----
+// An exact copy of the day view on the cy-sun-moon-sky page.
+// South in the middle, east on the left. Up and down = how high. Gray = under the ground.
+const cyDayLow = -75; // lowest height shown
+const cyDayHigh = 90; // straight up
+const cyBrightEnough = 2.5; // stars this bright or brighter always show
+const cyAllLineStars = new Set(cyStarLines.flat());
+// Famous star shapes: 0 Sirius, 4 Vega, 5 Capella, 6 Rigel, 7 Procyon, 11 Altair, 13 Aldebaran, 16 Pollux, 19 Deneb
+const cyShapes = [
+  { cyName: 'Winter Hexagon', cyColor: '#f9a8d4', cyStarsInOrder: [0, 7, 16, 5, 13, 6, 0] },
+  { cyName: 'Summer Triangle', cyColor: '#fcd34d', cyStarsInOrder: [4, 19, 11, 4] },
+];
+
+function CyDayView({ cySky }) {
+  const cyW = 480;
+  const cyH = 290;
+  const cyTop = 16;
+  const cyRound = (v) => Math.round(v * 100) / 100;
+  const cyY = (cyAlt) => cyTop + ((cyDayHigh - cyAlt) / (cyDayHigh - cyDayLow)) * (cyH - cyTop - 2);
   const cyX = (cyAz) => (cyAz / 360) * cyW;
-  const cySpot = (cyB) => {
+  // East / north / up -> spot in the picture (north = 0 on the left, east = 90, south = 180 in the middle)
+  const cySpotOf = (cyB) => {
     const cyAz = cyNorm(cyDeg(Math.atan2(cyB.east, cyB.north)));
     const cyAlt = cyDeg(Math.asin(Math.max(-1, Math.min(1, cyB.up))));
-    return { x: cyRound(cyX(cyAz)), y: cyRound(cyY(cyAlt)), cyIn: cyAlt >= cyLow };
+    return { x: cyRound(cyX(cyAz)), y: cyRound(cyY(Math.max(cyAlt, cyDayLow))), cyTooLow: cyAlt < cyDayLow };
   };
-  // A line through many spots, cut where it jumps across the north edge
+  // A star (place around the sky, how far north or south) -> spot in the picture
+  const cyStarSpot = (cyAround, cyNs) => cySpotOf(cyWhereFromNsTurn(cyRad(cyNs), cyRad(cySky.cyTurn - cyAround), cySky.cyLat));
+  // A line through many spots. Cut where it jumps across the north edge.
   const cyLine = (cyBs) => {
     const cyPieces = [[]];
     let cyLast = null;
     for (const cyB of cyBs) {
-      const p = cySpot(cyB);
+      const p = cySpotOf(cyB);
       if (cyLast && Math.abs(p.x - cyLast.x) > cyW / 2) cyPieces.push([]);
       cyPieces[cyPieces.length - 1].push(`${p.x},${p.y}`);
       cyLast = p;
@@ -164,130 +174,146 @@ function CyLookOut({ cySky }) {
     return cyPieces.filter((c) => c.length > 1).map((c) => c.join(' '));
   };
 
-  const cyStars = cyStarList.map(([cyAround, cyNs, cyBright], i) => ({
-    ...cySpot(cyStarWhere(cyAround, cyNs, cySky)),
-    r: cyRound(Math.max(0.6, 2.2 - 0.4 * cyBright)),
-    cyShow: cyBright <= 3 || cyLineStars.has(i),
-  }));
-  const cyLines = cyMainLines.map(([a, b]) => [cyStars[a], cyStars[b]])
-    .filter(([a, b]) => a.cyIn && b.cyIn && Math.abs(a.x - b.x) < cyW / 2);
   const cyEquator = cyLine(cyAllAround(2).map((h) => cyWhereFromNsTurn(0, cyRad(h), cySky.cyLat)));
-  const cySunPath = cyMazalos.flatMap((_, k) => cyLine(Array.from({ length: 29 }, (__, i) => cyWhere(30 * k + 1 + i, 0, cySky))));
-  const cySun = cySpot(cyWhere(cySky.cySunPlace, 0, cySky));
-  const cyMoon = cySpot(cyWhere(cySky.cyMoonPlace, cySky.cyMoonOff, cySky));
-  const cyPlanetDots = cyPlanetsAt(cySky).map((p) => ({ ...p, ...cySpot(cyWhere(p.cyPlace, p.cyOff, cySky)) }));
+  // The sun's path in 12 pieces (the 12 constellations), with a small space between them
+  const cySunPath = Array.from({ length: 12 }, (_, k) => k).flatMap((k) => cyLine(
+    Array.from({ length: 29 }, (_, i) => cyWhere(30 * k + 1 + i, 0, cySky)),
+  ));
+  const cySun = cySpotOf(cyWhere(cySky.cySunPlace, 0, cySky));
+  const cyMoon = cySpotOf(cyWhere(cySky.cyMoonPlace, cySky.cyMoonOff, cySky));
+  // The stars from the star file. Bigger dot = brighter.
+  // Shown: only bright stars, and the stars the constellation lines need.
+  const cyAllStars = cyStarList.map(([cyAround, cyNs, cyBright], i) => ({
+    ...cyStarSpot(cyAround, cyNs),
+    r: cyRound(Math.max(0.6, 2.1 - 0.38 * cyBright)),
+    cyShow: cyBright <= cyBrightEnough || cyAllLineStars.has(i),
+  }));
+  // Constellation lines: skip a line that jumps across the north edge, or goes too low
+  // Only the main lines (picked by hand). The stars stay the same as before.
+  // A line that crosses the N edge is drawn twice: off the edge on one side, and back in on the other side.
+  // The picture cuts off the part outside the edge.
+  const cyWrapLines = (cyPairs) => cyPairs.map(([a, b]) => [cyAllStars[a], cyAllStars[b]])
+    .filter(([a, b]) => !a.cyTooLow && !b.cyTooLow)
+    .flatMap(([a, b]) => {
+      if (Math.abs(a.x - b.x) < cyW / 2) return [[a, b]];
+      const cyShift = a.x < b.x ? -cyW : cyW; // move b next to a, across the edge
+      return [[a, { ...b, x: b.x + cyShift }], [{ ...a, x: a.x - cyShift }, b]];
+    });
+  const cyConLines = cyWrapLines(cyMainLines);
+  // The famous shapes: each star joined to the next one
+  const cyShapeLines = cyShapes.map((cyS) => ({
+    ...cyS,
+    cyLines: cyWrapLines(cyS.cyStarsInOrder.slice(1).map((b, i) => [cyS.cyStarsInOrder[i], b])),
+  }));
+  const cyStarSpots = cyStarNames.map(([cyName, cyAround, cyNs]) => ({ cyName, ...cyStarSpot(cyAround, cyNs) }));
+  const cyPlanetSpots = cyPlanetsAt(cySky).map((p) => ({ ...p, ...cySpotOf(cyWhere(p.cyPlace, p.cyOff, cySky)) }));
+  // Planet names: under the dot. If that covers another name or another planet's dot,
+  // try above, then the right side, then the left side. The dot always stays where the planet really is.
+  // The moon gets a name too, the same way
+  const cyMoonName = { cyName: 'Moon', x: cyMoon.x, y: cyMoon.y };
+  const cyNamed = [...cyPlanetSpots, cyMoonName];
+  const cyBoxes = cyNamed.map((p) => ({ x1: p.x - 3, x2: p.x + 3, y1: p.y - 3, y2: p.y + 3 })); // the dots
+  const cyBumps = (b) => cyBoxes.some((o) => b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
+  for (const p of cyNamed) {
+    const cyW2 = p.cyName.length * 4.2; // about how wide the name is
+    const cyTries = [
+      { x: p.x, y: p.y + 10, cyAnchor: 'middle', x1: p.x - cyW2 / 2, x2: p.x + cyW2 / 2 },
+      { x: p.x, y: p.y - 5, cyAnchor: 'middle', x1: p.x - cyW2 / 2, x2: p.x + cyW2 / 2 },
+      { x: p.x + 5, y: p.y + 2.5, cyAnchor: 'start', x1: p.x + 5, x2: p.x + 5 + cyW2 },
+      { x: p.x - 5, y: p.y + 2.5, cyAnchor: 'end', x1: p.x - 5 - cyW2, x2: p.x - 5 },
+    ].map((t) => ({ ...t, y1: t.y - 7, y2: t.y + 1 }));
+    p.cyLabel = cyTries.find((t) => !cyBumps(t)) ?? cyTries[0];
+    cyBoxes.push(p.cyLabel);
+  }
   const cyGround = cyY(0);
   const cySides = [['N', 0, 'start'], ['E', 90, 'middle'], ['S', 180, 'middle'], ['W', 270, 'middle'], ['N', 360, 'end']];
 
   return (
-    <svg viewBox={`0 0 ${cyW} ${cyH}`} className="w-full">
-      <rect x="0" y="0" width={cyW} height={cyGround} fill="#0b1530" />
-      {cyLines.map(([a, b], i) => (
-        <line key={`l${i}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#7dd3fc" strokeOpacity="0.4" strokeWidth="0.7" />
-      ))}
-      {cyStars.filter((s) => s.cyShow && s.cyIn).map((s, i) => (
-        <circle key={`s${i}`} cx={s.x} cy={s.y} r={s.r} fill="#f8fafc" />
-      ))}
-      {cyEquator.map((p, i) => <polyline key={`e${i}`} points={p} fill="none" stroke={cyEquatorColor} strokeOpacity="0.6" />)}
-      {cySunPath.map((p, i) => <polyline key={`p${i}`} points={p} fill="none" stroke={cyMazalColor} strokeWidth="1.5" />)}
-      {cyPlanetDots.filter((p) => p.cyIn).map((p) => (
-        <g key={p.cyName}>
-          <circle cx={p.x} cy={p.y} r="3.5" fill={p.cyColor} stroke="#0f172a" strokeWidth="0.6" />
-          <text x={p.x} y={p.y + 13} fill={p.cyColor} fontSize="10" fontWeight="bold" textAnchor="middle">{p.cyName}</text>
-        </g>
-      ))}
-      {cyMoon.cyIn && <circle cx={cyMoon.x} cy={cyMoon.y} r="5" fill={cyMoonColor} />}
-      {cySun.cyIn && <circle cx={cySun.x} cy={cySun.y} r="9" fill={cySunColor} stroke="#f59e0b" strokeWidth="1.5" />}
-      {/* The ground */}
-      <rect x="0" y={cyGround} width={cyW} height={cyH - cyGround} fill="#64748b" fillOpacity="0.5" />
-      <line x1="0" y1={cyGround} x2={cyW} y2={cyGround} stroke="#f1f5f9" strokeOpacity="0.8" />
-      {cySides.map(([cyName, cyAz, cyAnchor], i) => (
-        <text key={`d${i}`} x={cyX(cyAz)} y={cyGround + 15} fill="#f1f5f9" fontSize="14" fontWeight="bold" textAnchor={cyAnchor}>{cyName}</text>
-      ))}
-    </svg>
+    <div>
+      <svg viewBox={`0 0 ${cyW} ${cyH}`} className="w-full">
+        <text x="2" y="10" fill="#94a3b8" fontSize="10">{cySky.cyCityName}, all around (south in the middle)</text>
+        {/* Constellation lines, then the stars */}
+        {cyConLines.map(([a, b], i) => (
+          <line key={`cn${i}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#7dd3fc" strokeOpacity="0.35" strokeWidth="0.6" />
+        ))}
+        {/* Famous shapes: Winter Hexagon (pink), Summer Triangle (yellow), dotted */}
+        {cyShapeLines.map((cyS) => cyS.cyLines.map(([a, b], i) => (
+          <line key={`${cyS.cyName}${i}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={cyS.cyColor}
+            strokeOpacity="0.75" strokeWidth="0.8" strokeDasharray="2 2" />
+        )))}
+        {cyAllStars.filter((s) => s.cyShow && !s.cyTooLow).map((s, i) => (
+          <circle key={`st${i}`} cx={s.x} cy={s.y} r={s.r} fill="#f8fafc" />
+        ))}
+        {/* Names of some bright stars */}
+        {cyStarSpots.filter((s) => !s.cyTooLow).map((s) => (
+          <text key={s.cyName} x={s.x + (s.x > cyW - 40 ? -3 : 3)} y={s.y - 2} fill="#cbd5e1" fillOpacity="0.7" fontSize="6.5"
+            textAnchor={s.x > cyW - 40 ? 'end' : 'start'}>{s.cyName}</text>
+        ))}
+        {/* Lines: drawn before the ground, so the ground fades the part under it */}
+        {cyEquator.map((cyPts, i) => (
+          <polyline key={`de${i}`} points={cyPts} fill="none" stroke={cyEquatorColor} strokeWidth="1.5" />
+        ))}
+        {cySunPath.map((cyPts, i) => (
+          <polyline key={`ds${i}`} points={cyPts} fill="none" stroke={cySunColor} strokeWidth="1.5" />
+        ))}
+        {/* Planets, with their names */}
+        {cyPlanetSpots.filter((p) => !p.cyTooLow).map((p) => (
+          <g key={p.cyName}>
+            <circle cx={p.x} cy={p.y} r="2.8" fill={p.cyColor} stroke="#0f172a" strokeWidth="0.6" />
+            <text x={p.cyLabel.x} y={p.cyLabel.y} fill={p.cyColor} fontSize="7.5" fontWeight="bold" textAnchor={p.cyLabel.cyAnchor}>{p.cyName}</text>
+          </g>
+        ))}
+        {/* Moon: small, so you can see if it is on the sun's path, above it, or below it */}
+        <circle cx={cyMoon.x} cy={cyMoon.y} r="3" fill={cyMoonColor} />
+        {!cyMoon.cyTooLow && (
+          <text x={cyMoonName.cyLabel.x} y={cyMoonName.cyLabel.y} fill={cyMoonColor} fontSize="7.5" fontWeight="bold"
+            textAnchor={cyMoonName.cyLabel.cyAnchor}>Moon</text>
+        )}
+        <circle cx={cySun.x} cy={cySun.y} r="7" fill={cySunColor} stroke="#f59e0b" strokeWidth="1.5" />
+
+        {/* The ground */}
+        <rect x="0" y={cyGround} width={cyW} height={cyH - cyGround} fill="#64748b" fillOpacity="0.45" />
+        <line x1="0" y1={cyGround} x2={cyW} y2={cyGround} stroke="#cbd5e1" strokeOpacity="0.7" />
+        {cySides.map(([cyName, cyAz, cyAnchor], i) => (
+          <text key={`dn${i}`} x={cyX(cyAz)} y={cyGround + 12} fill="#e2e8f0" fontSize="11" fontWeight="bold" textAnchor={cyAnchor}>{cyName}</text>
+        ))}
+      </svg>
+    </div>
   );
 }
 
-export default function CyStars() {
-  // Starts empty, then set to now in the browser (the server does not know your clock)
-  const [cyBase, setCyBase] = useState(null);
-  const [cyShift, setCyShift] = useState(0); // the slider: minutes before (-) or after (+)
-  const [cyStep, setCyStep] = useState(1); // the arrows: hours (starts at one hour, so it turns as a day)
-  const [cyCity, setCyCity] = useState('Toronto');
-
-  useEffect(() => {
-    setCyBase(cyNowHour());
-  }, []);
-
-  // Keyboard arrows move the time too
-  useEffect(() => {
-    const cyOnKey = (e) => {
-      if (e.key === 'ArrowRight') setCyBase((t) => t + cyStep * cyHourMs);
-      if (e.key === 'ArrowLeft') setCyBase((t) => t - cyStep * cyHourMs);
-    };
-    window.addEventListener('keydown', cyOnKey);
-    return () => window.removeEventListener('keydown', cyOnKey);
-  }, [cyStep]);
-
-  if (cyBase === null) {
+export default function CyStarsSky() {
+  const cyT = useCyTime();
+  if (!cyT.cyReady) {
     return <div className="min-h-screen bg-slate-900" />;
   }
-
-  const cyTime = cyBase + cyShift * 60000;
-  const cySky = cySkyAt(cyTime, cyCity);
-  const cyButton = 'bg-slate-700 hover:bg-slate-600 rounded-lg px-4 py-2 text-xl';
+  const cySky = cySkyAt(cyT.cyTime, cyT.cyCity);
 
   return (
     <div className="min-h-screen bg-slate-900 text-white px-3 py-3">
       <Head>
-        <title>Stars</title>
+        <title>Night sky</title>
       </Head>
-      <div className="max-w-4xl mx-auto flex flex-col items-center gap-3">
-        <div className="w-full flex items-center justify-between text-sm text-slate-400">
+      <div className="max-w-6xl mx-auto flex flex-col gap-3">
+        <div className="flex items-center gap-4 text-sm text-slate-400">
           <Link href="/learn" className="hover:text-white">← Home</Link>
-          <span>{cySky.cyCityName}</span>
+          <Link href="/stars" className="hover:text-white">Stars</Link>
+          <span className="ml-auto">{cySky.cyCityName}</span>
         </div>
 
-        {/* Top: the round map */}
-        <div className="w-full" style={{ maxWidth: 'min(100%, calc(100vh - 140px))' }}>
-          <CyRoundMap cySky={cySky} />
-        </div>
-
-        {/* Middle: the time */}
-        <div className="w-full bg-slate-800 border border-slate-600 rounded-xl p-3 flex flex-col gap-2">
-          <p className="text-center text-lg font-semibold">{cyDateText(cyTime)}</p>
-          <input
-            type="range"
-            min={-720}
-            max={720}
-            step={5}
-            value={cyShift}
-            onChange={(e) => setCyShift(Number(e.target.value))}
-            className="w-full accent-sky-400"
-            aria-label="Time"
-          />
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <button onClick={() => setCyBase((t) => t - cyStep * cyHourMs)} className={cyButton} aria-label="Back">←</button>
-            <button onClick={() => setCyBase((t) => t + cyStep * cyHourMs)} className={cyButton} aria-label="Forward">→</button>
-            <select value={cyStep} onChange={(e) => setCyStep(Number(e.target.value))}
-              className="bg-slate-900 border border-slate-600 rounded-lg px-2 py-2">
-              <option value={1}>1 hour</option>
-              <option value={24}>1 day</option>
-              <option value={720}>30 days</option>
-              <option value={8760}>1 year</option>
-            </select>
-            <button onClick={() => { setCyBase(cyNowHour()); setCyShift(0); }}
-              className="bg-slate-900 hover:bg-slate-700 border border-slate-600 rounded-lg px-3 py-2">Now</button>
-            <select value={cyCity} onChange={(e) => setCyCity(e.target.value)}
-              className="bg-slate-900 border border-slate-600 rounded-lg px-2 py-2" aria-label="City">
-              {Object.keys(cyCities).map((cyName) => <option key={cyName} value={cyName}>{cyName}</option>)}
-            </select>
+        {/* Top: the round map, and the time buttons on the side */}
+        <div className="flex flex-col lg:flex-row gap-3 items-center lg:items-start">
+          <div className="w-full lg:flex-1" style={{ maxWidth: 'min(100%, calc(100vh - 60px))' }}>
+            <CyRoundMap cySky={cySky} />
+          </div>
+          <div className="w-full lg:w-80 lg:shrink-0 lg:sticky lg:top-3">
+            <CyTimePanel cyT={cyT} />
           </div>
         </div>
 
-        {/* Bottom: looking out all around */}
+        {/* Bottom: all around */}
         <div className="w-full bg-slate-800 border border-slate-600 rounded-xl p-2">
-          <CyLookOut cySky={cySky} />
+          <CyDayView cySky={cySky} />
         </div>
       </div>
     </div>
