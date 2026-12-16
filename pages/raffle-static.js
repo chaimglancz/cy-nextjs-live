@@ -33,6 +33,7 @@ export default function RaffleStatic({ amount }) {
     <>
       <Head>
         <title>Raffle</title>
+        <style>{`html, body { background: transparent !important; }`}</style>
       </Head>
       <div
         style={{
@@ -41,7 +42,7 @@ export default function RaffleStatic({ amount }) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#ffffff",
+          background: "transparent",
           color: "#15803d",
           fontFamily: "Arial, Helvetica, sans-serif",
           fontWeight: 700,
