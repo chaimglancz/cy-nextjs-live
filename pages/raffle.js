@@ -31,12 +31,22 @@ export default function Raffle() {
     <>
       <Head>
         <title>Raffle</title>
-        <style>{`html, body { background: #F2EBCE !important; }`}</style>
+        <style>{`html, body { margin: 0; overflow: hidden; background: #F2EBCE !important; }`}</style>
       </Head>
       <div
         style={{
           position: "fixed",
           inset: 0,
+          // Brown frame like the other boxes, with a thin gold line inside.
+          // Thick sides hide the screen's three dots; thin top and bottom.
+          width: "100vw",
+          height: "100vh",
+          boxSizing: "border-box",
+          borderStyle: "solid",
+          borderColor: "#341B17",
+          borderWidth: "1.2vw 4.5vw",
+          boxShadow: "inset 0 0 0 0.7vw #C9A161",
+          overflow: "hidden",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -44,7 +54,7 @@ export default function Raffle() {
           color: "#15803d",
           fontFamily: "Arial, Helvetica, sans-serif",
           fontWeight: 700,
-          fontSize: "min(14vw, 40vh)",
+          fontSize: "min(12vw, 36vh)",
           whiteSpace: "nowrap",
           fontVariantNumeric: "tabular-nums",
         }}
