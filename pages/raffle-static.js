@@ -39,16 +39,6 @@ export default function RaffleStatic({ amount }) {
         style={{
           position: "fixed",
           inset: 0,
-          // Brown frame like the other boxes, with a thin gold line inside.
-          // Thick sides hide the screen's three dots; thin top and bottom.
-          width: "100vw",
-          height: "100vh",
-          boxSizing: "border-box",
-          borderStyle: "solid",
-          borderColor: "#341B17",
-          borderWidth: "1.2vw 4.5vw",
-          boxShadow: "inset 0 0 0 0.7vw #C9A161",
-          overflow: "hidden",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -56,34 +46,11 @@ export default function RaffleStatic({ amount }) {
           color: "#341B17",
           fontFamily: "David, 'David Libre', 'Times New Roman', serif",
           fontWeight: 700,
-          fontSize: "min(12vw, 36vh)",
+          fontSize: "min(14vw, 40vh)",
           whiteSpace: "nowrap",
         }}
       >
-        {amount === null ? "" : (
-          <>
-            {/* Play-money bill instead of a plain $ (our own design) */}
-            <span
-              style={{
-                display: "inline-block",
-                fontSize: "0.6em",
-                lineHeight: 1.25,
-                padding: "0 0.28em",
-                marginRight: "0.18em",
-                color: "#1E5631",
-                background: "#CFE8C9",
-                border: "0.07em solid #1E5631",
-                borderRadius: "0.1em",
-                boxShadow: "inset 0 0 0 0.06em #CFE8C9, inset 0 0 0 0.1em #1E5631",
-                transform: "rotate(-6deg)",
-                verticalAlign: "0.15em",
-              }}
-            >
-              $
-            </span>
-            {money(amount)}
-          </>
-        )}
+        {amount === null ? "" : "$" + money(amount)}
       </div>
     </>
   );
