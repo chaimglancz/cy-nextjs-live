@@ -60,7 +60,30 @@ export default function RaffleStatic({ amount }) {
           whiteSpace: "nowrap",
         }}
       >
-        {amount === null ? "" : "$" + money(amount)}
+        {amount === null ? "" : (
+          <>
+            {/* Play-money bill instead of a plain $ (our own design) */}
+            <span
+              style={{
+                display: "inline-block",
+                fontSize: "0.6em",
+                lineHeight: 1.25,
+                padding: "0 0.28em",
+                marginRight: "0.18em",
+                color: "#1E5631",
+                background: "#CFE8C9",
+                border: "0.07em solid #1E5631",
+                borderRadius: "0.1em",
+                boxShadow: "inset 0 0 0 0.06em #CFE8C9, inset 0 0 0 0.1em #1E5631",
+                transform: "rotate(-6deg)",
+                verticalAlign: "0.15em",
+              }}
+            >
+              $
+            </span>
+            {money(amount)}
+          </>
+        )}
       </div>
     </>
   );
